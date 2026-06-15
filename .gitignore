@@ -1,0 +1,5 @@
+# Derived / local artifacts
+paypal.db
+preview.png
+*.tmp
+.DS_Store

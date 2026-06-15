@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PayPal Transactions — SQL Analytics Project</title>
+<style>
+  @page { margin: 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #1a1a2e; margin: 0; padding: 0; line-height: 1.5; font-size: 12px;
+  }
+  .cover {
+    background: linear-gradient(135deg, #0a1f44 0%, #143a7b 55%, #1f6feb 100%);
+    color: #fff; padding: 60px 44px; border-radius: 0; page-break-after: always;
+    min-height: 92vh; display: flex; flex-direction: column; justify-content: center;
+  }
+  .cover .badge { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; opacity: .8; }
+  .cover h1 { font-size: 40px; margin: 14px 0 8px; line-height: 1.1; }
+  .cover h2 { font-size: 18px; font-weight: 400; opacity: .92; margin: 0 0 30px; }
+  .cover .meta { font-size: 13px; opacity: .85; border-top: 1px solid rgba(255,255,255,.25); padding-top: 18px; }
+  .cover .tools span {
+    display: inline-block; background: rgba(255,255,255,.14); padding: 5px 12px;
+    border-radius: 20px; margin: 4px 6px 4px 0; font-size: 12px;
+  }
+  .section { padding: 4px 30px 30px; }
+  h3.q {
+    color: #0a1f44; font-size: 16px; margin: 22px 0 4px;
+    border-left: 4px solid #1f6feb; padding-left: 10px;
+  }
+  .desc { color: #555; font-style: italic; margin: 0 0 8px 14px; font-size: 11.5px; }
+  pre {
+    background: #0d1117; color: #e6edf3; padding: 14px 16px; border-radius: 8px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 10.8px;
+    overflow-x: auto; line-height: 1.45; page-break-inside: avoid; margin: 0 0 6px;
+  }
+  .kw { color: #ff7b72; } .fn { color: #d2a8ff; } .str { color: #a5d6ff; } .cm { color: #8b949e; }
+  .intro { padding: 30px; }
+  .intro h2 { color: #0a1f44; border-bottom: 2px solid #1f6feb; padding-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 11px; }
+  th, td { border: 1px solid #d0d7de; padding: 6px 9px; text-align: left; }
+  th { background: #eaf1fb; color: #0a1f44; }
+  .lesson {
+    background: #fff8e6; border-left: 4px solid #f5a623; padding: 12px 16px;
+    border-radius: 6px; margin: 14px 0; font-size: 11.5px;
+  }
+  .footer { text-align: center; color: #777; font-size: 11px; padding: 20px; border-top: 1px solid #e1e4e8; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="badge">SQL Analytics Case Study</div>
+  <h1>PayPal Transactions<br>Data Analysis</h1>
+  <h2>16 real-world business questions answered with SQL</h2>
+  <div class="meta">
+    <div class="tools">
+      <span>MySQL</span><span>Joins &amp; Self-Joins</span><span>CASE Logic</span>
+      <span>Aggregations</span><span>Date Filtering</span><span>HAVING</span>
+    </div>
+    <p style="margin-top:14px;">Finance &middot; Sales &middot; Marketing &amp; Compliance analytics</p>
+  </div>
+</div>
+
+<div class="intro">
+  <h2>About this project</h2>
+  <p>A hands-on SQL case study analyzing a <strong>PayPal transactions dataset</strong> to answer business
+  questions from finance, sales, and marketing teams — currency-risk exposure, merchant performance,
+  user segmentation, and compliance reporting. All queries written and tested in <strong>MySQL Workbench</strong>.</p>
+
+  <h2>Dataset schema</h2>
+  <table>
+    <tr><th>Table</th><th>Key columns</th></tr>
+    <tr><td>users</td><td>user_id, email, name, country_id, account_creation_date</td></tr>
+    <tr><td>transactions</td><td>transaction_id, sender_id, recipient_id, transaction_amount, transaction_date, currency_code</td></tr>
+    <tr><td>merchants</td><td>merchant_id, business_name, country_id</td></tr>
+    <tr><td>countries</td><td>country_id, country_name</td></tr>
+    <tr><td>currencies</td><td>currency_code, currency_name</td></tr>
+  </table>
+
+  <div class="lesson">
+    <strong>💡 Key lesson:</strong> for date windows that land on a specific day (e.g. "22 May 2023 to 22 May 2024"),
+    use a half-open range — <code>transaction_date &gt;= '2023-05-22' AND transaction_date &lt; '2024-05-23'</code> —
+    instead of MONTH()/YEAR() functions. It's index-friendly and avoids the "day cutoff applies to every month" trap.
+  </div>
+</div>
+
+<div class="section" id="queries"></div>
+
+<div class="footer">
+  Built as a SQL practice project &middot; 16 queries &middot; MySQL Workbench<br>
+  Feedback &amp; suggestions welcome!
+</div>
+
+<script>
+// Queries injected as plain text, then lightly syntax-highlighted, to avoid manual HTML-escaping errors.
+const Q = [
+ ["Q1a. Top 5 countries by total funds SENT (Q4 2023)",
+  "Identify key markets — which countries sent the most money in Oct–Dec 2023.",
+`SELECT c.country_name,
+       ROUND(SUM(t.transaction_amount), 2) AS total_sent
+FROM transactions t
+JOIN users u      ON t.sender_id  = u.user_id
+JOIN countries c  ON u.country_id = c.country_id
+WHERE t.transaction_date >= '2023-10-01'
+  AND t.transaction_date <  '2024-01-01'
+GROUP BY c.country_name
+ORDER BY total_sent DESC
+LIMIT 5;`],
+
+ ["Q1b. Top 5 countries by total funds RECEIVED (Q4 2023)",
+  "Same window, attributing by the recipient's country.",
+`SELECT c.country_name,
+       ROUND(SUM(t.transaction_amount), 2) AS total_received
+FROM transactions t
+JOIN users u      ON t.recipient_id = u.user_id
+JOIN countries c  ON u.country_id   = c.country_id
+WHERE t.transaction_date >= '2023-10-01'
+  AND t.transaction_date <  '2024-01-01'
+GROUP BY c.country_name
+ORDER BY total_received DESC
+LIMIT 5;`],
+
+ ["Q2. Top 3 currencies by total converted (22 May 2023 – 22 May 2024)",
+  "Analyze currency-conversion trends to manage exposure to currency risk.",
+`SELECT currency_code,
+       SUM(transaction_amount) AS total_converted
+FROM transactions
+WHERE transaction_date BETWEEN '2023-05-22' AND '2024-05-22'
+GROUP BY currency_code
+ORDER BY total_converted DESC
+LIMIT 3;`],
+
+ ["Q3. Merchant total received + average transaction (Nov 2023 – Apr 2024)",
+  "Evaluate merchant performance by total and average funds received.",
+`SELECT m.merchant_id,
+       m.business_name,
+       ROUND(SUM(t.transaction_amount), 2) AS total_received,
+       ROUND(AVG(t.transaction_amount), 2) AS average_transaction
+FROM merchants m
+JOIN transactions t ON m.merchant_id = t.recipient_id
+WHERE (YEAR(t.transaction_date) = 2023 AND MONTH(t.transaction_date) >= 11)
+   OR (YEAR(t.transaction_date) = 2024 AND MONTH(t.transaction_date) <= 4)
+GROUP BY m.merchant_id, m.business_name
+ORDER BY total_received DESC;`],
+
+ ["Q4. High Value vs Regular transactions — total amount (2023)",
+  "Categorize as 'High Value' (> $10,000) or 'Regular' (<= $10,000) and total each.",
+`SELECT CASE WHEN transaction_amount > 10000 THEN 'High Value'
+            ELSE 'Regular'
+       END AS transaction_category,
+       SUM(transaction_amount) AS total_amount
+FROM transactions
+WHERE YEAR(transaction_date) = 2023
+GROUP BY transaction_category
+ORDER BY total_amount DESC;`],
+
+ ["Q5. International vs Domestic transactions — count (Q1 2024)",
+  "Flag each transaction international (different countries) or domestic (same country).",
+`SELECT CASE WHEN s.country_id != r.country_id THEN 'International'
+            ELSE 'Domestic'
+       END AS transaction_type,
+       COUNT(*) AS transaction_count
+FROM transactions t
+JOIN users s ON t.sender_id    = s.user_id
+JOIN users r ON t.recipient_id = r.user_id
+WHERE t.transaction_date >= '2024-01-01'
+  AND t.transaction_date <  '2024-04-01'
+GROUP BY transaction_type
+ORDER BY transaction_count DESC;`],
+
+ ["Q6. Users with average transaction > $5,000 (1 Nov 2023 – 1 May 2024)",
+  "Segment high-value users by their average transaction over the past six months.",
+`SELECT u.user_id,
+       u.email,
+       ROUND(AVG(t.transaction_amount), 2) AS avg_amount
+FROM users u
+JOIN transactions t ON u.user_id = t.sender_id
+WHERE t.transaction_date BETWEEN '2023-11-01' AND '2024-05-01'
+GROUP BY u.user_id, u.email
+HAVING avg_amount > 5000
+ORDER BY u.user_id ASC;`],
+
+ ["Q7. Monthly transaction report (2023)",
+  "Total transaction amount for each month-year combination in 2023.",
+`SELECT YEAR(transaction_date)  AS transaction_year,
+       MONTH(transaction_date) AS transaction_month,
+       SUM(transaction_amount) AS total_amount
+FROM transactions
+WHERE YEAR(transaction_date) = 2023
+GROUP BY transaction_year, transaction_month
+ORDER BY transaction_year, transaction_month;`],
+
+ ["Q8. Most valuable customer (22 May 2023 – 22 May 2024)",
+  "The single user with the highest total transaction amount over the past year.",
+`SELECT u.user_id,
+       u.name,
+       u.email,
+       ROUND(SUM(t.transaction_amount), 2) AS total_amount
+FROM users u
+JOIN transactions t ON u.user_id = t.sender_id
+WHERE t.transaction_date BETWEEN '2023-05-22' AND '2024-05-22'
+GROUP BY u.user_id, u.name, u.email
+ORDER BY total_amount DESC
+LIMIT 1;`],
+
+ ["Q9. Currency with the greatest exposure (past year to 22 May 2024)",
+  "Which currency had the highest total transaction amount — i.e. greatest exposure.",
+`SELECT currency_code,
+       SUM(transaction_amount) AS total_amount
+FROM transactions
+WHERE transaction_date BETWEEN '2023-05-22' AND '2024-05-22'
+GROUP BY currency_code
+ORDER BY total_amount DESC
+LIMIT 1;`],
+
+ ["Q10. Most successful merchant (Nov 2023 – Apr 2024)",
+  "Top-performing merchant by total transaction amount received.",
+`SELECT m.merchant_id,
+       m.business_name,
+       SUM(t.transaction_amount) AS total_received
+FROM merchants m
+JOIN transactions t ON m.merchant_id = t.recipient_id
+WHERE (YEAR(t.transaction_date) = 2023 AND MONTH(t.transaction_date) >= 11)
+   OR (YEAR(t.transaction_date) = 2024 AND MONTH(t.transaction_date) <= 4)
+GROUP BY m.merchant_id, m.business_name
+ORDER BY total_received DESC
+LIMIT 1;`],
+
+ ["Q11. Four-way transaction classification — count (2023)",
+  "Combine value (High/Regular) and location (Intl/Domestic) into four categories.",
+`SELECT CASE
+         WHEN t.transaction_amount > 10000 AND s.country_id != r.country_id THEN 'High Value International'
+         WHEN t.transaction_amount > 10000 AND s.country_id =  r.country_id THEN 'High Value Domestic'
+         WHEN t.transaction_amount <= 10000 AND s.country_id != r.country_id THEN 'Regular International'
+         ELSE 'Regular Domestic'
+       END AS transaction_category,
+       COUNT(*) AS transaction_count
+FROM transactions t
+JOIN users s ON t.sender_id    = s.user_id
+JOIN users r ON t.recipient_id = r.user_id
+WHERE YEAR(t.transaction_date) = 2023
+GROUP BY transaction_category
+ORDER BY transaction_count DESC;`],
+
+ ["Q12. Monthly segmentation by value + location (2023)",
+  "Group by year, month, value category and location category — total and average each.",
+`SELECT YEAR(t.transaction_date)  AS transaction_year,
+       MONTH(t.transaction_date) AS transaction_month,
+       CASE WHEN t.transaction_amount > 10000 THEN 'High Value'
+            ELSE 'Regular' END AS value_category,
+       CASE WHEN s.country_id != r.country_id THEN 'International'
+            ELSE 'Domestic' END AS location_category,
+       ROUND(SUM(t.transaction_amount), 2) AS total_amount,
+       ROUND(AVG(t.transaction_amount), 2) AS average_amount
+FROM transactions t
+JOIN users s ON t.sender_id    = s.user_id
+JOIN users r ON t.recipient_id = r.user_id
+WHERE YEAR(t.transaction_date) = 2023
+GROUP BY transaction_year, transaction_month, value_category, location_category
+ORDER BY transaction_year, transaction_month, value_category, location_category;`],
+
+ ["Q13. Merchant performance scoring (Nov 2023 – Apr 2024)",
+  "Assign a performance score per merchant; order by score tier, then total received.",
+`SELECT m.merchant_id,
+       m.business_name,
+       ROUND(SUM(t.transaction_amount), 2) AS total_received,
+       CASE WHEN SUM(t.transaction_amount) > 50000 THEN 'Excellent'
+            WHEN SUM(t.transaction_amount) > 20000 THEN 'Good'
+            WHEN SUM(t.transaction_amount) > 10000 THEN 'Average'
+            ELSE 'Below Average' END AS performance_score,
+       ROUND(AVG(t.transaction_amount), 2) AS average_transaction
+FROM merchants m
+JOIN transactions t ON m.merchant_id = t.recipient_id
+WHERE (YEAR(t.transaction_date) = 2023 AND MONTH(t.transaction_date) >= 11)
+   OR (YEAR(t.transaction_date) = 2024 AND MONTH(t.transaction_date) <= 4)
+GROUP BY m.merchant_id, m.business_name
+ORDER BY CASE WHEN SUM(t.transaction_amount) > 50000 THEN 1
+              WHEN SUM(t.transaction_amount) > 20000 THEN 2
+              WHEN SUM(t.transaction_amount) > 10000 THEN 3
+              ELSE 4 END,
+         total_received DESC;`],
+
+ ["Q14. Consistently engaged users — active >= 6 of 12 months (May 2023 – Apr 2024)",
+  "List users who transacted in at least 6 distinct months of the period.",
+`SELECT u.user_id,
+       u.email
+FROM users u
+JOIN transactions t ON u.user_id = t.sender_id
+WHERE (YEAR(t.transaction_date) = 2023 AND MONTH(t.transaction_date) >= 5)
+   OR (YEAR(t.transaction_date) = 2024 AND MONTH(t.transaction_date) <= 4)
+GROUP BY u.user_id, u.email
+HAVING COUNT(DISTINCT DATE_FORMAT(t.transaction_date, '%Y-%m')) >= 6
+ORDER BY u.user_id ASC;`],
+
+ ["Q15. Monthly merchant $50,000 threshold flag (1 Nov 2023 – 1 May 2024)",
+  "Per-merchant monthly totals with a status flag for months exceeding $50,000.",
+`SELECT m.merchant_id,
+       m.business_name,
+       YEAR(t.transaction_date)  AS transaction_year,
+       MONTH(t.transaction_date) AS transaction_month,
+       ROUND(SUM(t.transaction_amount), 2) AS total_transaction_amount,
+       CASE WHEN SUM(t.transaction_amount) > 50000 THEN 'Exceeded $50,000'
+            ELSE 'Did Not Exceed $50,000' END AS performance_status
+FROM merchants m
+JOIN transactions t ON m.merchant_id = t.recipient_id
+WHERE t.transaction_date BETWEEN '2023-11-01' AND '2024-05-01'
+GROUP BY m.merchant_id, m.business_name, transaction_year, transaction_month
+ORDER BY m.merchant_id, transaction_year, transaction_month;`]
+];
+
+const KW = ['SELECT','FROM','JOIN','LEFT','INNER','ON','WHERE','AND','OR','GROUP BY','ORDER BY','HAVING','LIMIT','CASE','WHEN','THEN','ELSE','END','AS','ASC','DESC','BETWEEN','NOT','DISTINCT'];
+const FN = ['ROUND','SUM','AVG','COUNT','YEAR','MONTH','DATE_FORMAT'];
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function highlight(code){
+  let lines = esc(code).split('\n').map(line=>{
+    // comments not present; highlight strings first via placeholder
+    let strs=[]; line=line.replace(/'[^']*'/g,m=>{strs.push(m);return ' '+(strs.length-1)+' ';});
+    FN.forEach(f=>{line=line.replace(new RegExp('\\b'+f+'\\b','g'),'<span class="fn">'+f+'</span>');});
+    KW.forEach(k=>{line=line.replace(new RegExp('\\b'+k.replace(' ','\\s')+'\\b','g'),'<span class="kw">'+k+'</span>');});
+    line=line.replace(/ (\d+) /g,(m,i)=>'<span class="str">'+strs[i]+'</span>');
+    return line;
+  });
+  return lines.join('\n');
+}
+
+const root = document.getElementById('queries');
+Q.forEach(([title,desc,code])=>{
+  const h=document.createElement('h3'); h.className='q'; h.textContent=title;
+  const d=document.createElement('p'); d.className='desc'; d.textContent=desc;
+  const pre=document.createElement('pre'); pre.innerHTML=highlight(code);
+  root.appendChild(h); root.appendChild(d); root.appendChild(pre);
+});
+</script>
+</body>
+</html>

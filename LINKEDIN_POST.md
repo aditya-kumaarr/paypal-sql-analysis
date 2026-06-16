@@ -22,7 +22,7 @@ Concepts I got hands-on with:
 
 💡 Biggest lesson: date filtering is sneakier than it looks. For a range like "22 May 2023 → 22 May 2024," using MONTH()/YEAR() functions silently drops rows at the boundaries. Switching to a clean half-open range (`>= start AND < end`) fixed it and runs faster because it can use an index. Small detail, big difference.
 
-All 16 questions + queries are on my GitHub 👉 [LINK]
+All 16 questions + queries are on my GitHub 👉 https://github.com/aditya-kumaarr/paypal-sql-analysis
 
 Always open to feedback on cleaner approaches — drop a comment if you'd write any of these differently!
 
@@ -39,7 +39,7 @@ Covered: market analysis, currency-risk exposure, merchant scoring, user segment
 
 Biggest takeaway: clean date-range filtering (`>= start AND < end`) beats MONTH()/YEAR() functions — fewer bugs, better performance.
 
-Full breakdown + queries on GitHub 👉 [LINK]
+Full breakdown + queries on GitHub 👉 https://github.com/aditya-kumaarr/paypal-sql-analysis
 
 #SQL #DataAnalytics #MySQL #FinTech #LearningInPublic
 
@@ -47,7 +47,7 @@ Full breakdown + queries on GitHub 👉 [LINK]
 ---
 
 ## 📌 Posting tips
-- Replace **[LINK]** with your GitHub repo URL.
+- Replace **https://github.com/aditya-kumaarr/paypal-sql-analysis** with your GitHub repo URL.
 - Attach **paypal_sql_project.pdf** to the post (LinkedIn renders it as a swipeable document — great reach).
 - Best time to post: Tue–Thu, 9–11 AM your timezone.
 - Reply to early comments quickly — it boosts the post in the feed.
